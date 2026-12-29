@@ -1,0 +1,32 @@
+name: Scheduled RSS Collector (Free Tier)
+
+on:
+  schedule:
+    # Runs every 15 minutes at $0/month (adjust to */10 if using a public repo)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  collect-rss:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install collector dependencies
+        run: pip install sqlalchemy psycopg[binary] httpx feedparser python-dateutil pydantic-settings
+
+      - name: Poll all enabled RSS/Atom/RDF feeds
+        env:
+          PYTHONPATH: .
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: python -m workers.collector.run_once
